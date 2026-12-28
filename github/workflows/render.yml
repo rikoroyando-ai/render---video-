@@ -1,0 +1,40 @@
+name: HUMAS 3D Video Renderer
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download Project
+        uses: actions/checkout@v4
+
+      - name: Install Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg unzip
+
+      - name: Extract Project
+        run: |
+          mkdir -p project
+          unzip -o "humas-3d-10s 2.zip" -d project
+
+      - name: Render Video
+        run: |
+          SCRIPT=$(find project -name render.sh | head -n 1)
+          if [ -z "$SCRIPT" ]; then
+            echo "render.sh tidak ditemukan"
+            exit 1
+          fi
+          cd "$(dirname "$SCRIPT")"
+          bash render.sh
+          find . -name final.mp4 -exec cp {} "$GITHUB_WORKSPACE/final.mp4" \;
+
+      - name: Upload Final Video
+        uses: actions/upload-artifact@v4
+        with:
+          name: HUMAS-3D-FINAL-VIDEO
+          path: final.mp4
+          if-no-files-found: error
